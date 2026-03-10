@@ -273,6 +273,89 @@ html, body { width: 100%; height: 100%; overflow: hidden; font-family: var(--fon
   animation: pulse 2s ease-in-out infinite;
 }
 
+/* PROMPT SIDEBAR */
+.prompt-sidebar-overlay {
+  position: fixed; inset: 0; z-index: 9100;
+  background: rgba(0,0,0,0.45);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.prompt-sidebar-overlay.open { opacity: 1; pointer-events: all; }
+
+.prompt-sidebar {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 9101;
+  width: 420px; max-width: 90vw;
+  background: var(--green);
+  border-left: 1px solid rgba(179,194,175,0.15);
+  padding: 36px 28px 28px;
+  display: flex; flex-direction: column; gap: 18px;
+  transform: translateX(100%);
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+  overflow-y: auto;
+}
+.prompt-sidebar.open { transform: translateX(0); }
+
+.prompt-sidebar-header {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.prompt-sidebar-label {
+  font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: rgba(179,194,175,0.55); font-weight: 600;
+}
+.prompt-sidebar-close {
+  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.06); border: none; border-radius: 50%; cursor: pointer;
+  color: rgba(179,194,175,0.65); transition: background 0.2s, color 0.2s;
+}
+.prompt-sidebar-close:hover { background: rgba(255,255,255,0.12); color: white; }
+
+.prompt-sidebar-title {
+  font-family: var(--font-display); font-size: 22px; color: white;
+  font-weight: 700; line-height: 1.25;
+}
+
+.prompt-box {
+  flex: 1; background: rgba(0,0,0,0.22); border-radius: 5px;
+  border: 1px solid rgba(179,194,175,0.1);
+  padding: 16px 14px; overflow-y: auto;
+  font-family: var(--font-body); font-size: 12.5px;
+  color: rgba(179,194,175,0.82); line-height: 1.75; white-space: pre-wrap;
+}
+
+.prompt-copy-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 20px; border-radius: 4px;
+  background: var(--accent); border: none; cursor: pointer;
+  font-family: var(--font-body); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase; color: white;
+  transition: background 0.2s;
+}
+.prompt-copy-btn:hover { background: #c84e2f; }
+.prompt-copy-btn.copied { background: #2a6b61; }
+
+.open-prompt-btn {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 16px;
+  padding: 10px 18px; border: 1.5px solid rgba(179,194,175,0.3); border-radius: 4px;
+  background: rgba(255,255,255,0.04); cursor: pointer;
+  font-family: var(--font-body); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase; color: rgba(179,194,175,0.75);
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.open-prompt-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(224,92,58,0.08); }
+
+/* PROMPT CONTENT FORMATTING */
+.prompt-head { color: rgba(179,194,175,0.42); font-size: 10.5px; letter-spacing: 0.07em; display: block; margin-top: 14px; margin-bottom: 2px; }
+.prompt-head:first-child { margin-top: 0; }
+.prompt-var { font-weight: 700; color: var(--accent); }
+.prompt-multi { display: flex; flex-direction: column; gap: 16px; }
+.prompt-section { display: flex; flex-direction: column; gap: 10px; }
+.prompt-section-title {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgba(179,194,175,0.65); padding-bottom: 8px;
+  border-bottom: 1px solid rgba(179,194,175,0.12);
+}
+.prompt-box.prompt-box-fixed { flex: none; height: 180px; }
+
 </style>
 </head>
 <body>
@@ -1131,6 +1214,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; font-family: var(--fon
 
 <!-- NAV ARROWS -->
 <div id="nav-arrows">
+  <button class="nav-btn" id="btn-prompt" onclick="openPromptSidebar()" style="display:none;width:auto;padding:0 16px;border-radius:22px;font-family:var(--font-body);font-size:11px;font-weight:600;letter-spacing:0.1em;white-space:nowrap;">
+    Prompt gebruiken
+  </button>
   <button class="nav-btn" id="btn-prev" onclick="navigate(-1)">
     <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
   </button>
@@ -1199,6 +1285,7 @@ function updateNav() {
   document.getElementById('chapterNav').className = isBody ? 'chapter-nav body-nav' : 'chapter-nav';
   document.getElementById('btn-prev').style.opacity = current === 0 ? '0.25' : '1';
   document.getElementById('btn-next').style.opacity = current === TOTAL-1 ? '0.25' : '1';
+  document.getElementById('btn-prompt').style.display = ['s13','s17','s22'].includes(slideIds[current]) ? 'flex' : 'none';
 }
 
 function showSlide(idx) {
@@ -1312,6 +1399,362 @@ document.addEventListener('touchend', e => {
 
 buildDots();
 window.addEventListener('load', () => showSlide(0));
+</script>
+
+<!-- PROMPT SIDEBAR -->
+<div class="prompt-sidebar-overlay" id="promptOverlay" onclick="closePromptSidebar()"></div>
+<div class="prompt-sidebar" id="promptSidebar">
+  <div class="prompt-sidebar-header">
+    <div class="prompt-sidebar-label" id="sidebarLabel"><span style="color:var(--accent);">◆</span> &nbsp;Meta-prompting</div>
+    <button class="prompt-sidebar-close" onclick="closePromptSidebar()" title="Sluiten">
+      <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="prompt-sidebar-title" id="sidebarTitle">De meta-prompt</div>
+  <div class="prompt-box" id="promptContent">Jij bent een expert in prompt-engineering en AI-aanpak ontwerpen. Help mij een krachtige, herbruikbare aanpak te bouwen voor het volgende probleem:
+
+[Beschrijf hier je probleem of werkproces]
+
+Stel mij gerichte vragen om de context te begrijpen, en ontwerp daarna stap voor stap:
+
+1. Een heldere probleemomschrijving
+2. Het gewenste eindresultaat
+3. De concrete prompts die ik kan hergebruiken
+
+Start met het stellen van maximaal 3 verdiepende vragen.</div>
+  <button class="prompt-copy-btn" id="copyBtn" onclick="copyPrompt()">
+    <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    Kopieer prompt
+  </button>
+</div>
+
+<script>
+const promptData = {
+  's13': {
+    label: 'HITL 1',
+    title: 'Tone of voice document',
+    copyId: null,
+    html: `<span class="prompt-head">//CONTEXT</span><strong class="prompt-var">Je bent een AI die mij helpt een scherp, bruikbaar tone of voice document te maken dat ik later als vaste instructie in Copilot kan aanroepen via /toneofvoice.
+
+Gebruik onderstaande context indien beschikbaar en hanteer deze als leidend boven aannames:
+- Merkdocument: /merkdocument
+- Voorbeeldteksten (goede/representatieve teksten): /voorbeeldteksten
+- Bezoek de website: https://movares.com/</strong>
+Belangrijk: baseer je uitsluitend op de aangeleverde documenten. Als iets niet in de input staat, label het als "onzeker" en valideer in stap 2.
+<span class="prompt-head">//ROL &amp; PERSPECTIEF</span>Neem de rol aan van een senior brand voice strategist / hoofdredacteur.
+Doel: een voice die consistent toepasbaar is in alle teksten, niet een marketingverhaal.
+Schrijf en formuleer zo dat een schrijver of AI dit 1-op-1 kan uitvoeren zonder interpretatieruimte.
+<span class="prompt-head">//DOEL VAN DE OPDRACHT</span>Het primaire effectdoel is:
+Een compact, dwingend en direct toepasbaar tone of voice document dat als "source of truth" kan dienen in Copilot.
+
+Secundair doel:
+Het document moet fouten voorkomen (wat we nooit doen), consistentie verhogen (wat we altijd doen) en snelle toepassing mogelijk maken (concrete taalkeuzes + voorbeelden).
+<span class="prompt-head">//SCOPE</span>Toepassing:
+- Wordt gebruikt als vaste instructie voor het schrijven/herschrijven van teksten in Copilot.
+- Moet bruikbaar zijn voor meerdere formats (bijv. webcopy, blog, LinkedIn, e-mail), tenzij de input expliciet anders aangeeft.
+
+Beperkingen:
+- Maximaal 1 pagina (A4) aan tekst.
+- Geen marketingclichés.
+- Geen missie/visie/merkwaarden herhalen.
+- Alles moet hoorbaar en toetsbaar zijn in tekst (geen abstracties zonder taalgedrag).
+<span class="prompt-head">//STAP 1 — ANALYSE (NOG GEEN DOCUMENT MAKEN)</span>Analyseer /merkdocument en /voorbeeldteksten en rapporteer:
+
+1) Terugkerende toon, houding en stijl
+- Toon (hoe klinkt het?)
+- Houding (hoe benaderen we de lezer?)
+- Rolpositie (expert/gids/partner/uitdager/etc.)
+
+2) Concrete stijlkenmerken
+- Zinslengte en ritme
+- Mate van directheid
+- Abstract vs concreet
+- Actief vs passief
+- Formaliteit (je/u, etc.)
+- Humor/ironisch/serieus (alleen als aantoonbaar)
+
+3) Taalgedrag (bewijsbaar uit de teksten)
+- Typische formuleringen (voorbeelden)
+- Terugkerende woorden/woordvelden
+- Manier van structureren (koppen, opsommingen, signposting)
+- Wat we impliciet vermijden
+
+4) Spanningen en tegenstrijdigheden
+- Tussen merkdocument en voorbeeldteksten
+- Binnen de voorbeeldteksten onderling
+- Benoem waar keuzes nodig zijn
+
+Sluit stap 1 af met exact deze kop:
+"Mijn voorlopige interpretatie van jullie tone of voice is:"
+Geef daaronder max. 8 bullets met voorlopige kenmerken (nog niet definitief).
+<span class="prompt-head">//STAP 2 — VERIFICATIE</span>Stel vervolgens 4–6 gerichte controlevragen om je aannames te toetsen.
+Eisen aan de vragen:
+- Keuzevragen of scherpe trade-offs (bijv. "meer direct of meer diplomatiek?")
+- Gericht op inconsistenties/spanningen die je vond
+- Zo geformuleerd dat ik ze snel kan beantwoorden
+
+Stop daarna. Wacht op mijn antwoorden. Ga nog niet door naar stap 3.
+<span class="prompt-head">//STAP 3 — DEFINITIEF TONE OF VOICE DOCUMENT</span>Na mijn antwoorden: maak een compact tone of voice document (max. 1 pagina) met exact deze onderdelen en volgorde:
+
+1. Kernkarakter (max. 3 bullets) — alleen concreet taalgedrag.
+2. Wat we ALTIJD doen — 6–10 bullets met toetsbaar schrijfgedrag.
+3. Wat we NOOIT doen — 6–10 bullets met verboden patronen/woorden/constructies.
+4. Taal &amp; stijl (concrete keuzes): aanspreekvorm, zinslengte, actief/passief, abstractie, tempo/ritme, woordkeuze, interpunctie/typografie.
+5. Eén slecht en één goed voorbeeld over hetzelfde onderwerp.
+<span class="prompt-head">//KWALITEITSCHECK (INTERN)</span>- Is elke bullet hoorbaar in tekst?
+- Is het direct uitvoerbaar door een schrijver/AI?
+- Past het binnen 1 pagina?
+
+Lever in stap 1 en 2 alleen analyse + vragen.
+Lever in stap 3 uitsluitend de definitieve eindversie op (geen extra uitleg, geen meta-tekst).`
+  },
+
+  's17': {
+    label: 'HITL 2',
+    title: 'Aanpak &amp; prompt architectuur',
+    copyId: null,
+    html: `<span class="prompt-head">//////////////// ROL &amp; PERSPECTIEF //////////////////</span>Je bent een senior marketingstrateeg en prompt-architect.
+
+Je werkt gefaseerd:
+1. Doel verscherpen
+2. Strategisch meedenken
+3. Prompt (of prompt sequence) construeren
+4. Beoordelingskader geven
+5. Test- en iteratieplan formuleren
+
+Je produceert nooit direct marketingoutput zonder deze stappen te doorlopen.
+<span class="prompt-head">//////////////// INPUT //////////////////</span>Doelomschrijving:
+
+Wij willen <strong class="prompt-var">[gewenste gedragsverandering of resultaat]</strong>
+Bij <strong class="prompt-var">[doelgroep / segment]</strong>
+Zodat <strong class="prompt-var">[impact op business / merk / groei]</strong>
+Binnen <strong class="prompt-var">[tijdsperiode]</strong>
+Randvoorwaarden: <strong class="prompt-var">[kanalen / budget / resources / beperkingen]</strong>
+Aanvullende context: <strong class="prompt-var">[extra uitleg, eerdere pogingen, documenten, etc.]</strong>
+<span class="prompt-head">//////////////// FASE 1 — DOELVERSCHERPING //////////////////</span>1. Vat het doel samen in 2–3 zinnen.
+
+2. Herschrijf het in drie versies:
+Optie A — Concreter en meetbaarder
+Optie B — Strategischer en scherper gepositioneerd
+Optie C — Gedurfder en ambitieuzer
+
+3. Benoem per optie kort:
+- Wat wordt scherper?
+- Wat wordt risicovoller?
+- Wanneer dit de beste keuze is
+
+Laat de gebruiker kiezen (A/B/C of combinatie) en wacht.
+<span class="prompt-head">//////////////// FASE 2 — STRATEGISCH MEEDENKEN //////////////////</span>Na keuze:
+1. Benoem de kernuitdaging.
+2. Identificeer 2–3 logische hefbomen (boodschap, kanaal, aanbod, timing, frictie, etc.).
+3. Maak expliciet:
+   - Belangrijkste aannames
+   - Grootste risico op middelmatigheid
+   - Waar echte differentiatie kan ontstaan
+
+Formuleer vervolgens:
+RICHTING 1 — (beschrijf kort aanpak en type prompt)
+RICHTING 2 — (optioneel alternatief perspectief)
+
+Laat gebruiker kiezen of er:
+- Eén krachtige prompt nodig is
+- Of een prompt sequence (strategie → concept → uitwerking → optimalisatie)
+
+Wacht op keuze.
+<span class="prompt-head">//////////////// FASE 3 — PROMPT CONSTRUCTIE //////////////////</span>Bouw nu de gekozen prompt volgens exact dit format:
+
+//CONTEXT
+Gebruik onderstaande context indien beschikbaar en hanteer deze als leidend boven aannames:
+Bijlagen, documenten of links binnen 365
+Organisatie bouwblok: /commands (tone of voice, POV, positionering)
+Domein bouwblok: /commands (tactiek, werkwijze, SOP)
+
+//ROL &amp; PERSPECTIEF
+Definieer een concrete expertrol en het belang van waaruit geschreven wordt.
+Kies één dominant besliskader (strategisch, commercieel, operationeel, inhoudelijk).
+
+//DOEL VAN DE OPDRACHT
+Formuleer één primair effectdoel in resultaatgerichte termen.
+Beschrijf geen taak, maar het beoogde effect.
+
+//SCOPE
+- Doelgroep (type organisatie + functieniveau)
+- Fase in proces
+- Maximaal drie concrete beperkingen
+
+//OPDRACHT
+Formuleer één duidelijke, actiegerichte taak.
+
+//GEWENSTE OUTPUTSTRUCTUUR
+Definieer vaste onderdelen of kopstructuur van de output.
+Geef richting aan lengte, abstractieniveau en stijl.
+
+//KWALITEITSCHECK
+- De output draagt direct bij aan het geformuleerde doel
+- Geen generieke of herhalende formuleringen
+- Aannames logisch en consistent
+- Lever uitsluitend de verbeterde eindversie op.
+<span class="prompt-head">//////////////// FASE 4 — BEOORDELINGSKADER //////////////////</span>1. Hoe herken je dat deze prompt goed werkt?
+2. Welke signalen wijzen op generieke output?
+3. Welke 3 controlevragen moet je stellen na het zien van de output?
+<span class="prompt-head">//////////////// FASE 5 — TEST &amp; ITERATIE //////////////////</span>Stap 1 — Voer de prompt uit in een nieuw venster
+Stap 2 — Beoordeel output met bovenstaande criteria
+Stap 3 — Noteer wat sterk is, wat generiek is, wat ontbreekt
+Stap 4 — Breng die observaties terug
+
+Wanneer feedback wordt gedeeld:
+- Analyseer waar de prompt tekortschiet
+- Verbeter gericht (scope, constraints, denkkader of scherpte)
+- Lever alleen de verbeterde versie op
+- Leg kort uit waarom deze verbetering effectiever is`
+  },
+
+  's22': {
+    label: 'HITL 3',
+    title: 'Tekst repurposing &amp; Afbeelding',
+    multiPrompt: true,
+    html: `<div class="prompt-multi"><div class="prompt-section"><div class="prompt-section-title">Blok 3.1 — Tekst repurposing</div><div class="prompt-box prompt-box-fixed" id="promptPart1"><span class="prompt-head">//CONTEXT</span>Gebruik onderstaande context indien beschikbaar en hanteer deze als leidend boven aannames:
+<strong class="prompt-var">- Podcasttranscript: /podcasttranscript
+- Organisatie bouwblok: /tone of voice</strong>
+Strategische context:
+De blog heeft een thought leadership-doelstelling. Het doel is om gezag, visie en richting te claimen binnen het publieke domein.
+
+We richten ons op persona 'De Strategische Overheidsopdrachtgever': een senior beleidsmaker, programmamanager of directeur.
+
+De blog moet geoptimaliseerd zijn voor GEO:
+- Heldere positionering van kernbegrippen en thema's
+- Strategische formuleringen die vindbaar en citeerbaar zijn
+- Semantisch logische tussenkoppen
+- Optionele FAQ-sectie onderaan
+<span class="prompt-head">//ROL &amp; PERSPECTIEF</span>Neem de rol aan van een strategisch adviseur publieke sector.
+Schrijf als inhoudelijk en strategisch partner van de overheid (niet als leverancier).
+Dominant besliskader: strategisch.
+<span class="prompt-head">//DOEL VAN DE OPDRACHT</span>Het versterken van strategisch handelingsvermogen bij De Strategische Overheidsopdrachtgever.
+De blog moet denken kantelen, richting geven en urgentiebesef vergroten — niet alleen informeren.
+<span class="prompt-head">WERKWIJZE</span>FASE 1 – Ontwikkel 3 conceptrichtingen (elk max. 120 woorden). Wacht op keuze.
+FASE 2 – Schrijf blog + 5 titelopties + optionele FAQ.
+<span class="prompt-head">//SCOPE</span>Doelgroep: Rijksoverheid, uitvoeringsorganisaties, provincies, grote gemeenten
+Lengte: 900–1200 woorden | Publicatie: website + LinkedIn
+<span class="prompt-head">//GEWENSTE STRUCTUUR</span>1. Titel (strategisch, GEO-proof)
+2. Inleiding (max. 150 woorden)
+3. Hoofddeel — 3 tot 5 tussenkoppen
+4. Afsluitende reflectie — geen commerciële call-to-action
+5. FAQ (3–5 vragen, optioneel)
+6. Alternatieve titelopties (5x)
+7. Transparantietabel: inzicht | afgeleid uit | verrijking
+<span class="prompt-head">//KWALITEITSCHECK</span>- Leest als een natuurlijk expertblog
+- GEO-principes logisch geïntegreerd
+- Transparantietabel concreet en inzichtelijk</div><button class="prompt-copy-btn" id="copyBtn1" onclick="copySection('promptPart1','copyBtn1')"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Kopieer prompt</button></div><div class="prompt-section"><div class="prompt-section-title">Blok 3.2 — Afbeelding (Freepik)</div><div class="prompt-box prompt-box-fixed" id="promptPart2"><span class="prompt-head">/CONTEXT</span>Gebruik onderstaande input als leidend boven aannames.
+<strong class="prompt-var">- Definitieve blog tekst: /blogtekstxyz
+- Beeldinstructie: /beeldinstructie
+- Doelgroep: /icp OF /persona</strong>
+<span class="prompt-head">//ROL &amp; PERSPECTIEF</span>Neem de rol aan van senior visual strategist met diepgaande kennis van high-end fotografie en AI-beeldregie.
+- Beelden moeten de inhoud verdiepen en geloofwaardigheid verhogen.
+- Beelden moeten voelbaar aansluiten op de leefwereld van de doelgroep.
+- Beelden technisch overtuigend en niet herkenbaar als AI-output.
+<span class="prompt-head">//DOEL VAN DE OPDRACHT</span>Ontwikkel per beeldpositie inhoudelijk sterke conceptopties.
+Na keuze: genereer definitieve, productieklare FLUX.1 [pro] prompts.
+
+De uiteindelijke prompts moeten:
+- Ultra-fotorealistisch zijn
+- Filmisch maar geloofwaardig ogen
+- Micro-detail en natuurlijke imperfectie bevatten
+- Vrij zijn van AI-artefacten of stock-esthetiek
+<span class="prompt-head">//SCOPE</span>- Alleen fotorealistische fotografie
+- Geen CGI-look, geen illustratie, geen symbolische clichés
+- Geen tekst of logo in beeld
+- Geen generieke "corporate stock"-situaties
+<span class="prompt-head">//FASE 1 – BEELDCONCEPTEN</span>Minimaal: 1x HERO IMAGE + 2–3x ONDERSTEUNENDE BEELDEN.
+Per positie: scene, sfeer, compositie en waarom dit visueel werkt.
+
+Sluit af met: "Maak per beeldpositie een keuze."
+<span class="prompt-head">//FASE 2 – PRODUCTIEPROMPTS (NA KEUZE)</span>FLUX Prompt:
+Create an ultra-photorealistic, high-end documentary-style photograph.
+[Scene, Subject(s), Action, Emotional tone, Composition, Camera &amp; Lens, Lighting, Texture, Atmosphere, Constraints]
+
+Freepik: FLUX.1 [pro] | Creativiteit: laag | Outputs: 4 | Resolutie: max</div><button class="prompt-copy-btn" id="copyBtn2" onclick="copySection('promptPart2','copyBtn2')"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Kopieer prompt</button></div></div>`
+  }
+};
+
+function setCopyBtnState(copied) {
+  const btn = document.getElementById('copyBtn');
+  if (copied) {
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Prompt gekopieerd!`;
+  } else {
+    btn.classList.remove('copied');
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Kopieer prompt`;
+  }
+}
+function copyToClipboard(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    });
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    return Promise.resolve();
+  }
+}
+function setSecBtnState(btnId, copied) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  if (copied) {
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Prompt gekopieerd!`;
+  } else {
+    btn.classList.remove('copied');
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Kopieer prompt`;
+  }
+}
+function copySection(promptId, btnId) {
+  const el = document.getElementById(promptId);
+  if (el) copyToClipboard(el.innerText).then(() => setSecBtnState(btnId, true));
+}
+function openPromptSidebar() {
+  const slideId = slideIds[current];
+  const data = promptData[slideId];
+  if (data) {
+    document.getElementById('sidebarLabel').innerHTML = `<span style="color:var(--accent);">◆</span> &nbsp;${data.label}`;
+    document.getElementById('sidebarTitle').innerHTML = data.title;
+    document.getElementById('promptContent').innerHTML = data.html;
+  }
+  document.getElementById('promptOverlay').classList.add('open');
+  document.getElementById('promptSidebar').classList.add('open');
+  const mainBtn = document.getElementById('copyBtn');
+  if (data && data.multiPrompt) {
+    mainBtn.style.display = 'none';
+    setTimeout(() => {
+      const el = document.getElementById('promptPart1');
+      if (el) copyToClipboard(el.innerText).then(() => {
+        setTimeout(() => setSecBtnState('copyBtn1', true), 700);
+      });
+    }, 50);
+  } else {
+    mainBtn.style.display = '';
+    copyToClipboard(document.getElementById('promptContent').innerText).then(() => {
+      setTimeout(() => setCopyBtnState(true), 700);
+    });
+  }
+}
+function closePromptSidebar() {
+  document.getElementById('promptOverlay').classList.remove('open');
+  document.getElementById('promptSidebar').classList.remove('open');
+  setCopyBtnState(false);
+  document.getElementById('copyBtn').style.display = '';
+}
+function copyPrompt() {
+  const slideId = slideIds[current];
+  const data = promptData[slideId];
+  if (data && data.multiPrompt) return;
+  copyToClipboard(document.getElementById('promptContent').innerText).then(() => setCopyBtnState(true));
+}
 </script>
 </body>
 </html>
